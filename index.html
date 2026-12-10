@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L/C 금융비용 비교 계산기</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #1a3043;
+  --muted: #4c6475;
+  --line: #d5e1e7;
+  --paper: #f1f5f7;
+  --blue: #225b79;
+  --pale: #e6f2f6;
+  --white: #fff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 14px/1.5 "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+}
+h1, h2, h3, p { margin: 0; }
+button, input, select { font: inherit; }
+a { color: inherit; }
+.banner {
+  background: #1c364b;
+  color: var(--white);
+  border-bottom: 4px solid #74a9bc;
+}
+.banner-inner, .workspace { width: min(100% - 48px, 1400px); margin: 0 auto; }
+.banner-inner { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 27px 0 25px; }
+h1 { font-size: clamp(23px, 3vw, 34px); line-height: 1.2; letter-spacing: -.045em; }
+.banner p { margin-top: 7px; color: #d5e8f0; font-size: 13px; }
+nav { display: flex; gap: 8px; }
+nav a { text-decoration: none; border: 1px solid #7395a7; border-radius: 5px; padding: 6px 11px; font-size: 12px; }
+nav a:hover { background: #2e5068; }
+.workspace { display: grid; grid-template-columns: minmax(365px, .82fr) minmax(0, 1.25fr); gap: 19px; align-items: start; padding: 21px 0 42px; }
+form, .results { min-width: 0; scroll-margin-top: 12px; }
+.panel { background: var(--white); border: 1px solid var(--line); border-radius: 9px; margin-bottom: 15px; }
+.panel-header { padding: 15px 17px 12px; border-bottom: 1px solid var(--line); }
+h2, summary { font-size: 17px; font-weight: 750; letter-spacing: -.025em; }
+h3 { font-size: 14px; }
+.subtle { color: var(--muted); font-size: 12px; }
+.panel-header .subtle { margin-top: 3px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 13px; padding: 14px 17px 17px; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field label { color: #263f52; font-weight: 650; font-size: 12px; }
+.field small { display: block; font-size: 11px; line-height: 1.4; color: var(--muted); }
+.input-wrap { position: relative; min-width: 0; }
+.control {
+  width: 100%; min-width: 0; min-height: 37px; padding: 7px 9px;
+  border: 1px solid #b6cbd6; border-radius: 5px; background: #fff; color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.control::placeholder { color: #526a79; opacity: 1; }
+output.control { display: block; background: var(--pale); border-color: var(--line); color: #174962; font-weight: 750; }
+.control:focus, summary:focus-visible, a:focus-visible { outline: 2px solid #307495; outline-offset: 2px; }
+.control[aria-invalid="true"] { border-color: #a94327; }
+.input-wrap:has(.unit) .control { padding-right: 41px; }
+.unit { position: absolute; right: 10px; top: 50%; translate: 0 -50%; color: var(--muted); font-size: 11px; pointer-events: none; }
+input[type="number"] { appearance: textfield; }
+input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.statuses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding: 14px 16px; }
+.status { border: 1px solid var(--line); background: #f8fbfc; border-radius: 5px; padding: 9px; }
+.status h3 { font-size: 12px; }
+.status p { margin-top: 4px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.status.ready { border-color: #a7c6b7; background: #ecf5ef; }
+.status.ready p { color: #2c5b43; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.compare { min-width: 540px; table-layout: fixed; }
+.compare th:first-child { width: 35%; }
+th, td { border-bottom: 1px solid #e7eef1; padding: 8px 11px; text-align: right; }
+th:first-child, td:first-child { text-align: left; padding-left: 17px; }
+th:last-child, td:last-child { padding-right: 17px; }
+thead th { background: #f1f6f8; color: #284457; font-size: 12px; font-weight: 750; }
+tbody th { color: #334c60; font-weight: 550; }
+tbody td { white-space: nowrap; }
+tbody tr:last-child > * { border-bottom: none; }
+.compare .main-result > * { background: var(--pale); font-weight: 750; line-height: 1.45; }
+.compare .main-result td { color: #174962; font-size: 17px; }
+.compare th small { display: block; color: var(--muted); font-size: 10px; font-weight: 500; }
+.compare tr.section-start > * { border-top: 1px solid #c5d7e0; }
+td[data-empty="true"] { color: #657b88; }
+.savings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+.savings-grid article { padding: 13px 17px; }
+.savings-grid article + article { border-left: 1px solid var(--line); }
+.savings-grid output { display: block; margin-top: 4px; color: #174962; font-size: 18px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.savings-grid output + span { display: block; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+details > summary { padding: 13px 17px; cursor: pointer; }
+details[open] > summary { border-bottom: 1px solid var(--line); }
+.rate-note { padding: 11px 17px; }
+.rate-table { min-width: 575px; font-size: 12px; }
+.rate-table td, .rate-table th { padding: 6px 9px; }
+.rate-table td.active-base { color: #133e57; background: #dceef4; font-weight: 750; }
+.notes { display: grid; gap: 5px; padding: 0 2px; }
+#message { margin-top: 6px; min-height: 18px; }
+@media (max-width: 960px) {
+  .banner-inner, .workspace { width: min(100% - 26px, 720px); }
+  .workspace { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .banner-inner { padding: 19px 0; }
+  .workspace { padding-top: 14px; gap: 12px; }
+  .grid { gap: 11px 9px; padding-inline: 12px; }
+  .panel-header { padding-inline: 12px; }
+  .statuses { padding-inline: 10px; gap: 5px; }
+  .status { padding: 7px 5px; }
+  .status h3, .status p { font-size: 11px; }
+  .savings-grid article { padding: 11px 12px; }
+}
+@media print {
+  body { background: white; }
+  .banner { background: white; color: var(--ink); border-bottom: 1px solid var(--line); }
+  .banner p { color: var(--muted); }
+  .banner nav { display: none; }
+  .workspace { display: block; width: 100%; }
+  .panel { break-inside: avoid; }
+}
+#audit { scroll-margin-top: 12px; }
+.audit-block { padding: 12px 17px 15px; }
+.audit-block h3 { margin-bottom: 4px; }
+.audit-route { border-top: 1px solid var(--line); }
+.audit-route > summary { font-size: 14px; padding: 11px 17px; background: #f4f8fa; }
+.audit-route[open] > summary { border-bottom: 1px solid var(--line); }
+.audit-list { margin: 0; }
+.audit-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 5px 12px; padding: 8px 0; border-bottom: 1px solid #e7eef1;
+}
+.audit-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.audit-row dt { font-weight: 700; font-size: 12px; }
+.audit-row dd { margin: 0; min-width: 0; }
+.audit-expression { color: var(--muted); font-size: 12px; }
+.audit-trace { color: #174962; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.audit-trace:empty { display: none; }
+@media (max-width: 520px) {
+  .audit-block { padding-inline: 12px; }
+  .audit-route > summary { padding-inline: 12px; }
+  .audit-row { grid-template-columns: 1fr; gap: 3px; }
+}
+@media print {
+  #audit { break-inside: auto; }
+  .audit-row { break-inside: avoid; }
+}
+
+</style>
+</head>
+<body>
+<header class="banner">
+  <div class="banner-inner">
+    <div>
+      <h1>L/C 금융비용 비교 계산기</h1>
+      <p>기본 수출부보부 매각, 포페이팅, 해외법인 경유</p>
+    </div>
+    <nav aria-label="페이지 이동"><a href="#inputs">조건 입력</a><a href="#results">비교 결과</a><a href="#audit">계산 근거</a></nav>
+  </div>
+</header>
+<main class="workspace">
+  <form id="inputs" autocomplete="off" aria-label="거래 조건">
+    <section class="panel">
+      <header class="panel-header"><h2>거래금액과 결제 일정</h2></header>
+      <div class="grid" id="transaction-fields"></div>
+    </section>
+    <section class="panel">
+      <header class="panel-header"><h2>금리, 기여이자 및 커미션</h2></header>
+      <div class="grid" id="finance-fields"></div>
+    </section>
+    <section class="panel">
+      <header class="panel-header"><h2>KSURE 보험 조건</h2><p class="subtle">마스터 3번째 탭의 국가등급과 인수방침을 입력하세요.</p></header>
+      <div class="grid" id="insurance-fields"></div>
+    </section>
+  </form>
+  <section class="results" id="results" aria-label="비교 결과">
+    <section class="panel">
+      <header class="panel-header">
+        <h2>톤당 CBD와 총 금융비용</h2>
+        <p class="subtle">CBD = 구매단가 + 톤당 금융비용 및 커미션</p>
+      </header>
+      <div class="statuses" id="statuses" aria-live="polite"></div>
+      <div class="table-scroll" tabindex="0" aria-label="금융비용 비교표">
+        <table class="compare">
+          <thead><tr><th scope="col">비교 항목</th><th scope="col">기본 수출부보부 매각</th><th scope="col">포페이팅</th><th scope="col">해외법인 경유</th></tr></thead>
+          <tbody id="comparison-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel">
+      <header class="panel-header"><h2>해외법인 전환 시 절감액</h2><p class="subtle">양수일 때 해외법인 경유 비용이 더 낮습니다.</p></header>
+      <div class="savings-grid">
+        <article><h3>기본 부보부 매각 대비</h3><output id="basic-savings">—</output><span id="basic-savings-per-ton">— USD/MT</span></article>
+        <article><h3>포페이팅 대비</h3><output id="forfait-savings">—</output><span id="forfait-savings-per-ton">— USD/MT</span></article>
+      </div>
+    </section>
+
+    <section class="panel" id="audit">
+      <header class="panel-header">
+        <h2>계산식과 대입값</h2>
+        <p class="subtle">입력값을 각 산식에 대입해 표시합니다. 대입값은 소수 최대 10자리까지 표시하며 계산에는 반올림 전 값을 사용합니다.</p>
+      </header>
+      <div class="audit-block">
+        <h3>공통 거래금액</h3>
+        <dl class="audit-list" id="audit-common"></dl>
+      </div>
+      <details class="audit-route" open>
+        <summary>기본 수출부보부 매각</summary>
+        <div class="audit-block"><dl class="audit-list" id="audit-basic"></dl></div>
+      </details>
+      <details class="audit-route" open>
+        <summary>포페이팅</summary>
+        <div class="audit-block"><dl class="audit-list" id="audit-forfait"></dl></div>
+      </details>
+      <details class="audit-route" open>
+        <summary>해외법인 경유</summary>
+        <div class="audit-block"><dl class="audit-list" id="audit-subsidiary"></dl></div>
+      </details>
+      <div class="audit-block">
+        <h3>해외법인 전환 시 절감액</h3>
+        <dl class="audit-list" id="audit-savings"></dl>
+      </div>
+    </section>
+    <details class="panel">
+      <summary>2026년 KSURE L/C 기본요율표</summary>
+      <p class="rate-note subtle">원표 적용기간 2026.01.15~2027.01.14 선적분. 2027년 예상 계산에도 같은 기본요율을 사용합니다.</p>
+      <div class="table-scroll" tabindex="0" aria-label="국가등급과 기간별 기본요율">
+        <table id="rates-table" class="rate-table"></table>
+      </div>
+      <p class="rate-note subtle">8등급은 표에 0.000%로 표시됩니다. 해당 건의 인수 가능 여부를 확인하세요.</p>
+    </details>
+    <div class="notes subtle">
+      <p>기본 매각 보험기간은 결제기간을 커버하는 가장 짧은 표의 구간을 기본 적용합니다.</p>
+      <p id="message" role="status"></p>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+
+const periods = [30, 60, 90, 120, 150, 180];
+const baseRates = [
+  [0.018, 0.036, 0.048, 0.060, 0.066, 0.078, 0.108, 0],
+  [0.036, 0.072, 0.096, 0.114, 0.138, 0.156, 0.216, 0],
+  [0.042, 0.084, 0.108, 0.132, 0.162, 0.186, 0.252, 0],
+  [0.054, 0.102, 0.132, 0.162, 0.192, 0.222, 0.306, 0],
+  [0.060, 0.114, 0.150, 0.180, 0.216, 0.252, 0.342, 0],
+  [0.066, 0.132, 0.174, 0.210, 0.252, 0.288, 0.396, 0]
+];
+const formGroups = {
+  "transaction-fields": [
+    { id: "quantity", label: "수량", unit: "MT", min: 0 },
+    { id: "term", label: "L/C USANCE", unit: "일", min: 1, step: 1 },
+    { id: "salePrice", label: "판매단가", unit: "$/MT", min: 0 },
+    { id: "purchasePrice", label: "구매단가", unit: "$/MT", min: 0 },
+    { id: "face", label: "L/C 액면 (선택)", unit: "USD", min: 0, hint: "비우면 수량 × 판매단가" },
+    { id: "basicNegotiation", label: "기본 매각 네고 (선적 후)", unit: "일", min: 0, step: 1, placeholder: "예: 10" },
+    { id: "forfaitNegotiation", label: "포페이팅 네고 (선적 후)", unit: "일", min: 0, step: 1, placeholder: "예: 10" },
+    { id: "extraDays", label: "법인 결제 추가기간", unit: "일", min: 0, step: 1, value: 10 }
+  ],
+  "finance-fields": [
+    { id: "sofr", label: "SOFR (연율)", unit: "%", percent: true },
+    { id: "dayBasis", label: "이자 일수기준", list: [["360", "360일"], ["365", "365일"]], value: "360" },
+    { id: "basicSpread", label: "기본 매각 스프레드", unit: "%", percent: true, value: 0.7 },
+    { id: "forfaitSpread", label: "포페이팅 스프레드", unit: "%", percent: true, value: 2 },
+    { id: "subsidiaryRate", label: "해외법인 적용 연이율", unit: "%", percent: true, hint: "별도 이자가 없으면 0 입력" },
+    { id: "subsidiaryDays", label: "해외법인 이자일수 (선택)", unit: "일", min: 0, step: 1, hint: "비우면 법인 결제조건 적용" },
+    { id: "contributionRate", label: "기본 매각 기여이자 연율", unit: "%", percent: true, hint: "구매총액 × 연율 × 선적~네고 일수 ÷ 일수기준" },
+    { id: "contributionOverride", label: "기여이자 직접입력 (선택)", unit: "USD", hint: "입력 시 기여이자 연율 산식 대체" },
+    { id: "commissionRate", label: "법인 커미션율", unit: "%", percent: true, min: 0 },
+    { id: "commissionPerTon", label: "톤당 커미션 환산액", unit: "$/MT", output: true, hint: "판매단가 × 법인 커미션율" }
+  ],
+  "insurance-fields": [
+    { id: "trade", label: "거래 구분", list: [["", "선택"], ["direct", "직수출"], ["merchanting", "중계무역(삼국간)"]] },
+    { id: "grade", label: "국가등급", list: [["", "선택"], ...Array.from({length: 8}, (_, index) => [String(index + 1), (index + 1) + "등급"])] },
+    { id: "policy", label: "인수방침", list: [["", "선택"], ["normal", "정상인수국"], ["restricted", "인수제한국"], ["monitoring", "심층감시국"], ["declined", "인수불가"]] },
+    { id: "smallBank", label: "순자산 1억불 미만 개설 L/C", list: [["", "선택"], ["no", "아니오"], ["yes", "예"]] },
+    { id: "combinedMultiplier", label: "중복 할증 적용 배수 (선택)", unit: "배", min: 1, hint: "비상위험과 개설 L/C 할증이 겹칠 때 적용" },
+    { id: "underwriter", label: "Underwriter 할증률", unit: "%", percent: true, min: 0, value: 0, hint: "별도 적용 시 입력 (첨부 예시 +10%)" },
+    { id: "basicInsuranceDays", label: "기본 매각 보험기간 (선택)", list: [["", "결제기간 기준"], ...periods.map(days => [String(days), days + "일"])] },
+    { id: "insuredAmount", label: "보험료 산정금액 (선택)", unit: "USD", min: 0, hint: "비우면 L/C 액면 적용" },
+    { id: "adjustment26", label: "2026년 실별 할인·할증", unit: "%", percent: true, min: -100, value: -60 },
+    { id: "adjustment27", label: "2027년 예상 실별 할인·할증", unit: "%", percent: true, min: -100, value: 150 },
+    { id: "insuranceYear", label: "보험 할인·할증 적용 기준", list: [["2027", "2027년 예상"], ["2026", "2026년 적용"]], value: "2027" }
+  ]
+};
+const financeRoutes = [
+  ["basic", "기본 수출부보부 매각"], ["forfait", "포페이팅"], ["subsidiary", "해외법인 경유"]
+];
+const compareRows = [
+  ["cbd", "CBD", "USD/MT", "money", "main-result"],
+  ["margin", "판매단가 대비 마진", "USD/MT", "money"],
+  ["total", "총 금융비용 및 커미션", "USD", "money", "main-result"],
+  ["totalCost", "CBD 합계", "USD", "money"],
+  ["revenue", "판매총액", "USD", "money"],
+  ["purchase", "구매총액", "USD", "money"],
+  ["face", "L/C 액면", "USD", "money"],
+  ["elapsed", "선적 후 네고까지", "일", "days", "section-start"],
+  ["settlementDays", "적용 결제조건", "일", "days"],
+  ["interestDays", "환가료·이자 적용일수", "일", "days"],
+  ["annualRate", "적용 연이율", "%", "rate"],
+  ["interest", "환가료·이자", "USD", "money"],
+  ["contribution", "기여이자", "USD", "money"],
+  ["premium", "KSURE 보험료", "USD", "money"],
+  ["commission", "법인 커미션", "USD", "money"],
+  ["insuranceDays", "보험 요율 구간", "일", "days", "section-start"],
+  ["baseRate", "KSURE 기본요율", "%", "baseRate"],
+  ["insuranceRate", "KSURE 적용요율", "%", "insuranceRate"]
+];
+const cash = new Intl.NumberFormat("ko-KR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+function byId(id) { return document.getElementById(id); }
+
+function createField(config) {
+  const container = document.createElement("div");
+  container.className = "field";
+  const label = document.createElement("label");
+  label.htmlFor = config.id;
+  label.textContent = config.label;
+  const inputWrap = document.createElement("div");
+  inputWrap.className = "input-wrap";
+  const tag = config.output ? "output" : config.list ? "select" : "input";
+  const field = document.createElement(tag);
+  field.id = config.id;
+  field.name = config.id;
+  field.className = "control";
+  if (config.output) {
+    field.setAttribute("for", "salePrice commissionRate");
+    field.textContent = "—";
+  } else if (config.list) {
+    for (const [value, caption] of config.list) field.add(new Option(caption, value));
+  } else {
+    field.type = "number";
+    field.inputMode = config.step === 1 ? "numeric" : "decimal";
+    field.step = config.step || "any";
+    if (config.min !== undefined) field.min = config.min;
+    if (config.placeholder) field.placeholder = config.placeholder;
+  }
+  if (config.value !== undefined) field.value = config.value;
+  inputWrap.append(field);
+  if (config.unit) {
+    field.setAttribute("aria-label", config.label + " (" + config.unit + ")");
+    const unit = document.createElement("span");
+    unit.className = "unit";
+    unit.textContent = config.unit;
+    unit.setAttribute("aria-hidden", "true");
+    inputWrap.append(unit);
+  }
+  container.append(label, inputWrap);
+  if (config.hint) {
+    const hint = document.createElement("small");
+    hint.id = config.id + "-hint";
+    hint.textContent = config.hint;
+    field.setAttribute("aria-describedby", hint.id);
+    container.append(hint);
+  }
+  return container;
+}
+
+function readInputs() {
+  const values = {};
+  for (const items of Object.values(formGroups)) {
+    for (const field of items) {
+      if (field.output) continue;
+      const control = byId(field.id);
+      const raw = control.value;
+      const invalid = !control.validity.valid;
+      control.setAttribute("aria-invalid", String(invalid));
+      if (raw === "" || invalid) {
+        values[field.id] = invalid ? NaN : null;
+      } else if (field.list) {
+        values[field.id] = raw;
+
+      } else {
+        values[field.id] = Number(raw) / (field.percent ? 100 : 1);
+      }
+    }
+  }
+  return values;
+}
+
+function complete(...numbers) { return numbers.every(Number.isFinite); }
+
+function premiumFor(days, face, input) {
+  const grade = Number(input.grade);
+  const row = baseRates[periods.indexOf(days)];
+  const baseRate = row && grade >= 1 && grade <= 8 ? row[grade - 1] / 100 : null;
+  let status = "";
+  const adjustment = input.insuranceYear === "2026" ? input.adjustment26 : input.adjustment27;
+  const risk = input.policy === "restricted" || input.policy === "monitoring";
+  const small = input.smallBank === "yes";
+
+  if (input.policy === "declined") status = "인수불가";
+  else if (baseRate === 0) status = "8등급 인수 확인";
+  else if (!complete(baseRate)) status = "국가등급과 보험기간 입력";
+  else if (!input.trade || !input.policy || !input.smallBank) status = "거래 구분과 인수 조건 입력";
+  else if (risk && small && !complete(input.combinedMultiplier)) status = "중복 할증 배수 입력";
+  else if (!complete(input.underwriter, adjustment)) status = "실별·Underwriter 할증률 입력";
+  const enteredAmount = input.insuredAmount ?? face;
+  const insuranceBasis = enteredAmount > 0 ? enteredAmount : null;
+  if (status) return { insuranceDays: days, baseRate, insuranceRate: null, premium: null, insuranceStatus: status, insuranceBasis, insuranceCalc: null };
+
+  const riskMultiplier = risk && small ? input.combinedMultiplier : (risk || small ? 1.25 : 1);
+  const tradeMultiplier = input.trade === "merchanting" ? 1.4 : 1;
+  const uwMultiplier = 1 + input.underwriter;
+  const riskKind = risk && small ? "combined" : risk ? "risk" : small ? "small" : "normal";
+  const insuranceRate = baseRate * (1 + adjustment) * riskMultiplier * uwMultiplier * tradeMultiplier;
+  const premium = insuranceBasis === null ? null : insuranceBasis * insuranceRate;
+  const insuranceCalc = { adjustment, riskMultiplier, uwMultiplier, tradeMultiplier, riskKind };
+  return { insuranceDays: days, baseRate, insuranceRate, premium, insuranceStatus: premium === null ? "보험료 산정금액 입력" : "", insuranceBasis, insuranceCalc };
+}
+
+function calculate(input) {
+  const quantity = input.quantity > 0 ? input.quantity : null;
+  const revenue = complete(quantity, input.salePrice) ? quantity * input.salePrice : null;
+  const purchase = complete(quantity, input.purchasePrice) ? quantity * input.purchasePrice : null;
+  const enteredFace = input.face ?? revenue;
+  const face = enteredFace > 0 ? enteredFace : null;
+  const term = input.term;
+  const basis = Number(input.dayBasis);
+  const validBasis = basis === 360 || basis === 365;
+  const actualDays = complete(term, input.extraDays) ? term + input.extraDays : null;
+  const basicInsurance = input.basicInsuranceDays !== null
+    ? Number(input.basicInsuranceDays)
+    : (term === null ? null : (periods.find(days => days >= term) ?? null));
+
+  function bankRoute(negotiationDays, spread, insuranceDays) {
+    const elapsed = Number.isFinite(negotiationDays) ? negotiationDays : null;
+    return {
+      ...premiumFor(insuranceDays, face, input),
+      elapsed, settlementDays: term,
+      interestDays: complete(term, elapsed) ? Math.max(term - elapsed, 0) : null,
+      annualRate: complete(input.sofr, spread) ? input.sofr + spread : null,
+      contribution: 0, commission: 0
+    };
+  }
+
+  const basic = bankRoute(input.basicNegotiation, input.basicSpread, basicInsurance);
+  basic.contribution = input.contributionOverride ?? (
+    basic.elapsed === 0 ? 0
+      : complete(purchase, basic.elapsed, input.contributionRate) && validBasis
+        ? purchase * basic.elapsed * input.contributionRate / basis
+        : null
+  );
+  const forfait = bankRoute(input.forfaitNegotiation, input.forfaitSpread, 30);
+  const commissionPerTon = complete(input.salePrice, input.commissionRate) ? input.salePrice * input.commissionRate : null;
+  const subsidiary = {
+    elapsed: null, settlementDays: actualDays,
+    interestDays: input.subsidiaryDays ?? actualDays, annualRate: input.subsidiaryRate,
+    contribution: 0, commissionPerTon,
+    commission: complete(quantity, commissionPerTon) ? quantity * commissionPerTon : null,
+    premium: 0, insuranceDays: null, baseRate: null, insuranceRate: null, insuranceStatus: ""
+  };
+
+  for (const route of [basic, forfait, subsidiary]) {
+    Object.assign(route, { revenue, purchase, face });
+    route.interest = complete(face, route.interestDays, route.annualRate) && validBasis
+      ? face * route.interestDays * route.annualRate / basis : null;
+    route.total = complete(route.interest, route.contribution, route.premium, route.commission)
+      ? route.interest + route.contribution + route.premium + route.commission : null;
+    route.totalCost = complete(purchase, route.total) ? purchase + route.total : null;
+    route.cbd = complete(route.totalCost, quantity) ? route.totalCost / quantity : null;
+    route.margin = complete(input.salePrice, route.cbd) ? input.salePrice - route.cbd : null;
+  }
+  return { basic, forfait, subsidiary };
+}
+
+function formatted(value, type) {
+  if (!Number.isFinite(value)) return "—";
+  if (type === "days") return value.toLocaleString("ko-KR");
+  if (type === "rate") return (value * 100).toFixed(2) + "%";
+  if (type === "baseRate") return (value * 100).toFixed(3) + "%";
+  if (type === "insuranceRate") return (value * 100).toFixed(4) + "%";
+  return cash.format(Math.abs(value) < 0.005 ? 0 : value);
+}
+
+function initializeTables() {
+  for (const [key, label] of financeRoutes) {
+    const status = document.createElement("article");
+    status.className = "status";
+    status.id = key + "-status";
+    const title = document.createElement("h3");
+    title.textContent = label;
+    const message = document.createElement("p");
+    status.append(title, message);
+    byId("statuses").append(status);
+  }
+  for (const [key, label, unit, , rowClass] of compareRows) {
+    const row = byId("comparison-rows").insertRow();
+    row.className = rowClass || "";
+    const heading = document.createElement("th");
+    heading.scope = "row";
+    heading.textContent = label;
+    if (unit) {
+      const caption = document.createElement("small");
+      caption.textContent = unit;
+      heading.append(caption);
+    }
+    row.append(heading);
+    for (const [route] of financeRoutes) row.insertCell().id = route + "-" + key;
+  }
+  const table = byId("rates-table");
+  const header = table.createTHead().insertRow();
+  for (const text of ["기간 / 등급", "1", "2", "3", "4", "5", "6", "7", "8"]) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = text;
+    header.append(th);
+  }
+  const body = table.createTBody();
+  for (const [index, days] of periods.entries()) {
+    const row = body.insertRow();
+    const th = document.createElement("th");
+    th.scope = "row";
+    th.textContent = days + "일";
+    row.append(th);
+    for (const [grade, rate] of baseRates[index].entries()) {
+      const cell = row.insertCell();
+      cell.id = "rate-" + days + "-" + (grade + 1);
+      cell.textContent = rate.toFixed(3) + "%";
+    }
+  }
+}
+
+function resultStatus(name, route, input) {
+  if (route.insuranceStatus === "인수불가" || route.insuranceStatus === "8등급 인수 확인") return route.insuranceStatus;
+  if (Number.isFinite(route.cbd)) return "CBD 계산 완료";
+  if (route.face === null) return "L/C 액면 또는 판매 거래금액 입력";
+  if (route.purchase === null) return "수량과 구매단가 입력";
+  if (!Number.isFinite(route.settlementDays)) return "L/C USANCE 및 결제조건 입력";
+  if (!Number.isFinite(route.annualRate)) return name === "subsidiary" ? "해외법인 적용 연이율 입력" : "SOFR와 스프레드 입력";
+  if (name !== "subsidiary" && route.elapsed === null) return "선적 후 네고까지의 일수 입력";
+  if (route.insuranceStatus) return route.insuranceStatus;
+  if (!Number.isFinite(route.contribution)) return "기여이자 연율 또는 금액 입력";
+  if (!Number.isFinite(route.commission)) return "판매단가와 법인 커미션율 입력";
+  return "이자 적용 조건 확인";
+}
+
+
+const auditNumber = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 10 });
+
+function precise(value) {
+  return Number.isFinite(value) ? auditNumber.format(value) : "—";
+}
+
+function rateValue(value) {
+  return Number.isFinite(value) ? precise(value * 100) + "%" : "—";
+}
+
+function withResult(left, value, unit = "USD") {
+  return Number.isFinite(value) ? left + " = " + formatted(value, "money") + " " + unit : "";
+}
+
+function renderAuditRows(id, entries) {
+  const rows = entries.map(([label, formula, trace]) => {
+    const row = document.createElement("div");
+    row.className = "audit-row";
+    const heading = document.createElement("dt");
+    heading.textContent = label;
+    const description = document.createElement("dd");
+    const expression = document.createElement("div");
+    expression.className = "audit-expression";
+    expression.textContent = formula;
+    const values = document.createElement("div");
+    values.className = "audit-trace";
+    values.textContent = trace;
+    description.append(expression, values);
+    row.append(heading, description);
+    return row;
+  });
+  byId(id).replaceChildren(...rows);
+}
+
+function bankAudit(name, route, input) {
+  const isBasic = name === "basic";
+  const spread = isBasic ? input.basicSpread : input.forfaitSpread;
+  const periodFormula = !isBasic ? "포페이팅 보험료 적용기간 30일"
+    : input.basicInsuranceDays !== null ? "기본 매각 보험기간 직접 선택"
+    : "L/C USANCE을 커버하는 가장 짧은 기본요율 구간";
+  const policy = route.insuranceCalc;
+  const riskLabels = {
+    normal: "추가 할증 없음",
+    risk: "비상위험 할증 +25%",
+    small: "순자산 1억불 미만 개설 L/C 할증 +25%",
+    combined: "두 할증에 대해 입력한 적용 배수"
+  };
+  const insuranceEquation = policy
+    ? rateValue(route.baseRate) + " × " + precise(1 + policy.adjustment) + " × " +
+      precise(policy.riskMultiplier) + " × " + precise(policy.uwMultiplier) + " × " +
+      precise(policy.tradeMultiplier) + " = " + rateValue(route.insuranceRate)
+    : route.insuranceStatus;
+  return [
+    ["선적 후 네고까지", "선적 후 네고까지 경과한 일수를 직접 입력",
+      Number.isFinite(route.elapsed) ? "선적 후 +" + route.elapsed + "일" : ""],
+    ["환가료 적용일수", "L/C USANCE − 선적 후 네고까지의 일수 (최소 0일)",
+      Number.isFinite(route.interestDays) ? "max(" + precise(input.term) + " − " + precise(route.elapsed) + ", 0) = " + route.interestDays + "일" : ""],
+    ["적용 연이율", "SOFR + 스프레드",
+      Number.isFinite(route.annualRate) ? rateValue(input.sofr) + " + " + rateValue(spread) + " = " + rateValue(route.annualRate) : ""],
+    ["보험 요율 구간", periodFormula,
+      Number.isFinite(route.insuranceDays) ? route.insuranceDays + "일" : ""],
+    ["KSURE 기본요율", "첨부 2026년 L/C 요율표에서 보험기간과 국가등급으로 조회",
+      Number.isFinite(route.baseRate) ? route.insuranceDays + "일 / " + input.grade + "등급 → " + rateValue(route.baseRate) : ""],
+    ["인수방침·개설 L/C 배수", "인수방침과 L/C 개설은행 조건에 따른 할증",
+      policy ? riskLabels[policy.riskKind] + " → " + precise(policy.riskMultiplier) + "배" : ""],
+    ["KSURE 적용요율", "기본요율 × (1 + 실별 할인·할증률) × 인수방침·개설 L/C 배수 × (1 + UW 할증률) × 거래 구분 배수",
+      insuranceEquation],
+    ["KSURE 보험료", "보험료 산정금액 × KSURE 적용요율",
+      withResult(precise(route.insuranceBasis) + " × " + rateValue(route.insuranceRate), route.premium)]
+  ];
+}
+
+function contributionAudit(route, input) {
+  if (Number.isFinite(input.contributionOverride)) {
+    return ["기여이자", "기여이자 직접입력 금액 적용", formatted(route.contribution, "money") + " USD"];
+  }
+  const trace = route.elapsed === 0 && route.contribution === 0
+    ? "선적 후 네고까지 0일 → 0.00 USD"
+    : withResult(precise(route.purchase) + " × " + rateValue(input.contributionRate) + " × " +
+      precise(route.elapsed) + " ÷ " + input.dayBasis, route.contribution);
+  return ["기여이자", "구매총액 × 기여이자 연율 × 선적 후 네고까지 일수 ÷ 이자 일수기준", trace];
+}
+
+function routeTotalsAudit(route, input) {
+  return [
+    ["총 금융비용 및 커미션", "환가료·이자 + 기여이자 + KSURE 보험료 + 법인 커미션",
+      withResult([route.interest, route.contribution, route.premium, route.commission].map(precise).join(" + "), route.total)],
+    ["톤당 CBD", "(구매총액 + 총 금융비용 및 커미션) ÷ 수량",
+      withResult("(" + precise(route.purchase) + " + " + precise(route.total) + ") ÷ " + precise(input.quantity), route.cbd, "USD/MT")],
+    ["톤당 마진", "판매단가 − 톤당 CBD",
+      withResult(precise(input.salePrice) + " − " + precise(route.cbd), route.margin, "USD/MT")]
+  ];
+}
+
+function renderAudit(input, output, savings) {
+  const common = output.basic;
+  renderAuditRows("audit-common", [
+    ["판매총액", "수량 × 판매단가",
+      withResult(precise(input.quantity) + " MT × " + precise(input.salePrice) + " USD/MT", common.revenue)],
+    ["구매총액", "수량 × 구매단가",
+      withResult(precise(input.quantity) + " MT × " + precise(input.purchasePrice) + " USD/MT", common.purchase)],
+    ["L/C 액면", input.face !== null ? "직접 입력한 L/C 액면 적용" : "판매총액 적용",
+      Number.isFinite(common.face) ? formatted(common.face, "money") + " USD" : ""],
+    ["보험료 산정금액", input.insuredAmount !== null ? "직접 입력한 보험료 산정금액 적용" : "L/C 액면 적용",
+      Number.isFinite(common.insuranceBasis) ? formatted(common.insuranceBasis, "money") + " USD" : ""]
+  ]);
+
+  for (const [name] of financeRoutes) {
+    const route = output[name];
+    const isSubsidiary = name === "subsidiary";
+    const accruedInterest = [isSubsidiary ? "법인 이자" : "환가료", "L/C 액면 × 연이율 × 적용일수 ÷ 이자 일수기준",
+      withResult(precise(route.face) + " × " + rateValue(route.annualRate) + " × " +
+        precise(route.interestDays) + " ÷ " + input.dayBasis, route.interest)];
+    let steps;
+    if (isSubsidiary) {
+      steps = [
+        ["법인 결제조건", "L/C USANCE + 법인 결제 추가기간",
+          Number.isFinite(route.settlementDays) ? precise(input.term) + " + " + precise(input.extraDays) + " = " + route.settlementDays + "일" : ""],
+        ["법인 이자 적용일수", input.subsidiaryDays !== null ? "직접 입력한 이자 적용일수" : "법인 결제조건 적용",
+          Number.isFinite(route.interestDays) ? precise(route.interestDays) + "일" : ""],
+        ["적용 연이율", "입력한 해외법인 적용 연이율", Number.isFinite(route.annualRate) ? rateValue(route.annualRate) : ""],
+        accruedInterest,
+        ["KSURE 보험료", "해외법인 경유 시 보험료 0원 적용", "0.00 USD"],
+        ["톤당 커미션 환산액", "판매단가 × 법인 커미션율",
+          withResult(precise(input.salePrice) + " USD/MT × " + rateValue(input.commissionRate), route.commissionPerTon, "USD/MT")],
+        ["법인 커미션", "수량 × 톤당 커미션 환산액",
+          withResult(precise(input.quantity) + " MT × " + precise(route.commissionPerTon) + " USD/MT", route.commission)]
+      ];
+    } else {
+      steps = bankAudit(name, route, input);
+      steps.splice(3, 0, accruedInterest);
+      if (name === "basic") steps.splice(4, 0, contributionAudit(route, input));
+    }
+    renderAuditRows("audit-" + name, [...steps, ...routeTotalsAudit(route, input)]);
+  }
+
+  const comparisonRows = [];
+  for (const [name, label] of financeRoutes.slice(0, 2)) {
+    const route = output[name];
+    comparisonRows.push(
+      [label + " 대비 총비용 절감", "해당 방식의 총 금융비용 및 커미션 − 해외법인의 총 금융비용 및 커미션",
+        withResult(precise(route.total) + " − " + precise(output.subsidiary.total), savings[name].total)],
+      [label + " 대비 톤당 CBD 절감", "해당 방식의 톤당 CBD − 해외법인 톤당 CBD",
+        withResult(precise(route.cbd) + " − " + precise(output.subsidiary.cbd), savings[name].perTon, "USD/MT")]
+    );
+  }
+  renderAuditRows("audit-savings", comparisonRows);
+}
+
+function paint() {
+  const input = readInputs();
+  const output = calculate(input);
+  const convertedCommission = formatted(output.subsidiary.commissionPerTon, "money");
+  const commissionOutput = byId("commissionPerTon");
+  if (commissionOutput.textContent !== convertedCommission) commissionOutput.textContent = convertedCommission;
+  for (const [name] of financeRoutes) {
+    const route = output[name];
+    for (const [key, , , type] of compareRows) {
+      const cell = byId(name + "-" + key);
+      cell.textContent = formatted(route[key], type);
+      cell.dataset.empty = String(!Number.isFinite(route[key]));
+    }
+    const status = byId(name + "-status");
+    const message = resultStatus(name, route, input);
+    if (status.lastChild.textContent !== message) status.lastChild.textContent = message;
+    status.classList.toggle("ready", Number.isFinite(route.cbd));
+  }
+  const savings = {};
+  for (const name of ["basic", "forfait"]) {
+    const original = output[name];
+    const subsidiary = output.subsidiary;
+    const total = complete(original.total, subsidiary.total) ? original.total - subsidiary.total : null;
+    const perTon = complete(original.cbd, subsidiary.cbd) ? original.cbd - subsidiary.cbd : null;
+    savings[name] = { total, perTon };
+    byId(name + "-savings").textContent = formatted(total, "money") + " USD";
+    byId(name + "-savings-per-ton").textContent = formatted(perTon, "money") + " USD/MT";
+  }
+  for (const cell of document.querySelectorAll(".active-base")) cell.classList.remove("active-base");
+  if (input.grade !== null) for (const name of ["basic", "forfait"]) {
+    byId("rate-" + output[name].insuranceDays + "-" + input.grade)?.classList.add("active-base");
+  }
+  renderAudit(input, output, savings);
+  const issues = [];
+  const invalidNumber = byId("inputs").querySelector('.control[aria-invalid="true"]');
+  if (invalidNumber) issues.push("입력 범위를 확인하세요.");
+  if (Number.isFinite(input.quantity) && input.quantity === 0) issues.push("수량은 0보다 커야 합니다.");
+  if (input.face === 0 || input.insuredAmount === 0) issues.push("직접 입력한 L/C 액면과 보험료 산정금액은 0보다 커야 합니다.");
+  const issueText = issues.join(" ");
+  if (byId("message").textContent !== issueText) byId("message").textContent = issueText;
+  return output;
+}
+
+for (const [groupId, fields] of Object.entries(formGroups)) {
+  byId(groupId).append(...fields.map(createField));
+}
+initializeTables();
+byId("inputs").addEventListener("submit", event => event.preventDefault());
+byId("inputs").addEventListener("input", paint);
+byId("inputs").addEventListener("change", paint);
+paint();
+</script>
+</body>
+</html>
